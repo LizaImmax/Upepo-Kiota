@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import { ECOSYSTEM, LOOK_FOR, OFFERS, STAGES, WHO } from "@/lib/content";
 import { openCohorts, fmtDate } from "@/lib/data";
@@ -9,24 +10,29 @@ export default async function Home() {
   return (
     <>
       <section className="hero">
-        <div className="container">
-          <span className="eyebrow">Upepo Kiota · the incubator</span>
-          <h1>
-            A nest for ideas that could become <span className="accent">ventures</span>.
-          </h1>
-          <p className="lead">
-            <em>Kiota</em> is Swahili for &ldquo;nest&rdquo;. It&rsquo;s where the Upepo ecosystem incubates promising
-            technical work, taking a prototype, research project or lab build from a validated idea to a venture-ready project.
-          </p>
-          <div className="actions">
-            <Link className="btn btn-primary" href="/apply">Apply to Kiota</Link>
-            <Link className="btn btn-ghost" href="/programme">How it works</Link>
+        <div className="container hero-grid">
+          <div>
+            <span className="eyebrow">Upepo Kiota · the incubator</span>
+            <h1>
+              A nest for ideas that could become <span className="accent">ventures</span>.
+            </h1>
+            <p className="lead">
+              <em>Kiota</em> is Swahili for &ldquo;nest&rdquo;. It&rsquo;s where the Upepo ecosystem incubates promising
+              technical work, taking a prototype, research project or lab build from a validated idea to a venture-ready project.
+            </p>
+            <div className="actions">
+              <Link className="btn btn-primary" href="/apply">Apply to Kiota</Link>
+              <Link className="btn btn-ghost" href="/programme">How it works</Link>
+            </div>
+            <p className="muted small" style={{ marginTop: "1rem" }}>
+              {next
+                ? <>Applications are open for <Link href={`/cohorts/${next.slug}`}>{next.name}</Link>{next.applications_close ? <> until {fmtDate(next.applications_close)}</> : null}.</>
+                : <>Applications are open all year. We&rsquo;ll match you to the next cohort.</>}
+            </p>
           </div>
-          <p className="muted small" style={{ marginTop: "1rem" }}>
-            {next
-              ? <>Applications are open for <Link href={`/cohorts/${next.slug}`}>{next.name}</Link>{next.applications_close ? <> until {fmtDate(next.applications_close)}</> : null}.</>
-              : <>Applications are open all year. We&rsquo;ll match you to the next cohort.</>}
-          </p>
+          <div className="hero-emblem" aria-hidden="true">
+            <Image src="/brand/kiota-emblem.png" alt="" width={256} height={256} priority />
+          </div>
         </div>
       </section>
 
