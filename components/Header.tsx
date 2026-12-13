@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -22,9 +23,9 @@ export default function Header({ signedIn, isStaff }: { signedIn: boolean; isSta
     <header className="site-header" data-open={open}>
       <div className="container">
         <Link className="brand" href="/" aria-label="Upepo Kiota home">
-          <span className="brand-mark" aria-hidden="true">K</span>
+          <Image className="brand-mark" src="/brand/kiota-emblem.png" alt="" width={42} height={42} priority />
           <span className="brand-name">
-            Upepo Kiota
+            Upepo <span className="brand-kiota">Kiota</span>
             <small>Incubator · Upepo ecosystem</small>
           </span>
         </Link>

@@ -6,14 +6,14 @@ const esc = (s: string) =>
   s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 
 function layout(title: string, bodyHtml: string) {
-  return `<!doctype html><html><body style="margin:0;background:#f5f8fc;font-family:Inter,Segoe UI,Arial,sans-serif;color:#1a2740">
+  return `<!doctype html><html><body style="margin:0;background:#f4f8f8;font-family:Inter,Segoe UI,Arial,sans-serif;color:#1a2e33">
 <div style="max-width:560px;margin:0 auto;padding:28px 20px">
-<p style="font-weight:800;font-size:18px;margin:0 0 18px">Upepo Kiota</p>
-<div style="background:#fff;border:1px solid #dde5f0;border-radius:14px;padding:24px">
-<h1 style="font-size:20px;margin:0 0 12px;color:#0a1628">${esc(title)}</h1>
+<p style="margin:0 0 18px"><img src="${SITE_URL}/brand/kiota-logo-email.jpg" width="160" alt="Upepo Kiota" style="display:block;border:0;border-radius:10px"></p>
+<div style="background:#fff;border:1px solid #d8e4e5;border-radius:14px;padding:24px">
+<h1 style="font-size:20px;margin:0 0 12px;color:#0b1f24">${esc(title)}</h1>
 ${bodyHtml}
 </div>
-<p style="font-size:12px;color:#5d6c86;margin:16px 0 0">Upepo Kiota, the incubator of the Upepo ecosystem. Questions? Reply to this email or write to ${esc(TEAM_EMAIL)}.</p>
+<p style="font-size:12px;color:#4a5f64;margin:16px 0 0">Upepo Kiota, the incubator of the Upepo ecosystem. Questions? Reply to this email or write to ${esc(TEAM_EMAIL)}.</p>
 </div></body></html>`;
 }
 
@@ -46,8 +46,8 @@ export async function emailApplicationReceived(app: { contact_name: string; cont
     `<p>Hi ${esc(first)},</p>
 <p>Thank you for applying to Upepo Kiota with <strong>${esc(app.project_name)}</strong>. Every application is read by the Kiota team.</p>
 <p>You can follow its status, edit it until review starts, or withdraw it from your workspace:</p>
-<p><a href="${link}" style="display:inline-block;background:#1a62d4;color:#fff;padding:10px 16px;border-radius:8px;text-decoration:none;font-weight:600">Open my workspace</a></p>
-<p style="color:#4c5a73">We'll email you again when a decision is made.</p>`,
+<p><a href="${link}" style="display:inline-block;background:#17606a;color:#fff;padding:10px 16px;border-radius:8px;text-decoration:none;font-weight:600">Open my workspace</a></p>
+<p style="color:#4a5f64">We'll email you again when a decision is made.</p>`,
     `Hi ${first},\n\nThank you for applying to Upepo Kiota with ${app.project_name}. Every application is read by the Kiota team.\n\nFollow its status, edit it or withdraw it at ${link}\n\nWe'll email you again when a decision is made.`,
   );
 }
@@ -87,7 +87,7 @@ export async function emailDecision(app: { contact_name: string; contact_email: 
   if (!copy) return;
   const link = `${SITE_URL}/workspace`;
   const first = app.contact_name.split(/\s+/)[0];
-  const noteHtml = note ? `<blockquote style="margin:12px 0;padding:10px 14px;border-left:3px solid #c77d1a;background:#fdf7ee;white-space:pre-wrap">${esc(note)}</blockquote>` : "";
+  const noteHtml = note ? `<blockquote style="margin:12px 0;padding:10px 14px;border-left:3px solid #dc7c38;background:#fbf1e9;white-space:pre-wrap">${esc(note)}</blockquote>` : "";
   await sendEmail(
     app.contact_email,
     `${copy.subject}: ${app.project_name}`,
@@ -124,7 +124,7 @@ export async function emailHandoff(app: { contact_name: string; contact_email: s
   const copy = HANDOFF_COPY[step];
   if (!copy) return;
   const first = app.contact_name.split(/\s+/)[0];
-  const noteHtml = note ? `<blockquote style="margin:12px 0;padding:10px 14px;border-left:3px solid #c77d1a;background:#fdf7ee;white-space:pre-wrap">${esc(note)}</blockquote>` : "";
+  const noteHtml = note ? `<blockquote style="margin:12px 0;padding:10px 14px;border-left:3px solid #dc7c38;background:#fbf1e9;white-space:pre-wrap">${esc(note)}</blockquote>` : "";
   const linkHtml = copy.link ? `<p><a href="${copy.link}">${esc(copy.linkText!)}</a></p>` : "";
   await sendEmail(
     app.contact_email,

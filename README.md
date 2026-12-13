@@ -98,3 +98,12 @@ The site shows no invented numbers, people or quotes. Mentors appear only once s
 ## Licence
 
 MIT, see [LICENSE](LICENSE).
+
+## Brand
+
+The logo files are in `public/brand/` (the emblem, and the full logo used at the top of emails).
+`app/icon.png`, `app/apple-icon.png` and `app/opengraph-image.jpg` are the browser icon,
+the home-screen icon and the link preview image. The theme colours in `app/globals.css`
+come from the logo: deep teal `#124b53`, teal `#2a7179`, light teal `#5a98a1` and nest
+orange `#dc7c38`. Text uses slightly darker shades (teal `#17606a`, orange `#a8531a`)
+so it stays readable.

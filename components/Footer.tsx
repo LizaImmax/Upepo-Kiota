@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import { ECOSYSTEM } from "@/lib/content";
 import { TEAM_EMAIL } from "@/lib/env";
@@ -8,7 +9,10 @@ export default function Footer() {
       <div className="container">
         <div className="footer-grid">
           <div>
-            <p style={{ fontWeight: 800, color: "var(--text-strong)", marginBottom: ".3rem" }}>Upepo Kiota</p>
+            <p className="footer-brand">
+              <Image className="brand-mark" src="/brand/kiota-emblem.png" alt="" width={42} height={42} />
+              <span>Upepo <span className="brand-kiota">Kiota</span></span>
+            </p>
             <p className="muted small">The incubator of the Upepo ecosystem. Kiota is Swahili for &ldquo;nest&rdquo;.</p>
           </div>
           <div>

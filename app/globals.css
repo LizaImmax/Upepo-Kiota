@@ -1,8 +1,12 @@
 /* Upepo Kiota: shares the Upepo Labs design tokens so the sites feel like one family. */
 :root {
-  --brand-gradient: linear-gradient(135deg, #3dd3f5 0%, #2f80ff 55%, #2457e6 100%);
-  --nest: #c77d1a;
-  --nest-soft: rgba(199, 125, 26, .10);
+  /* Colours are taken from the Upepo Kiota logo: deep teal #124b53, teal #2a7179,
+     light teal #5a98a1 and nest orange #dc7c38. */
+  --brand-gradient: linear-gradient(135deg, #2a7179 0%, #17606a 50%, #0f4148 100%);
+  --accent-gradient: linear-gradient(110deg, #17606a 10%, #c4652a 95%);
+  --nest-bright: #dc7c38;
+  --nest: #a8531a;
+  --nest-soft: rgba(220, 124, 56, .12);
   --radius-sm: 8px;
   --radius: 12px;
   --radius-lg: 18px;
@@ -11,43 +15,47 @@
   --header-h: 64px;
   --ease: cubic-bezier(.2, .7, .2, 1);
 
-  --bg: #f5f8fc;
+  --bg: #f4f8f8;
   --surface: #ffffff;
-  --surface-2: #f0f4fa;
-  --border: #dde5f0;
-  --border-strong: #c7d3e4;
-  --text: #1a2740;
-  --text-strong: #0a1628;
-  --muted: #4c5a73;
-  --primary: #1a62d4;
-  --primary-strong: #1858c4;
-  --primary-soft: rgba(31, 111, 229, .09);
+  --surface-2: #eaf2f2;
+  --border: #d8e4e5;
+  --border-strong: #bfd1d3;
+  --text: #1a2e33;
+  --text-strong: #0b1f24;
+  --muted: #4a5f64;
+  --primary: #17606a;
+  --primary-strong: #124b53;
+  --primary-soft: rgba(23, 96, 106, .09);
+  --on-primary: #ffffff;
   --success: #047857;
   --success-soft: rgba(5, 150, 105, .09);
   --warning: #9a4a05;
   --warning-soft: rgba(217, 119, 6, .10);
   --danger: #c81e1e;
   --danger-soft: rgba(220, 38, 38, .08);
-  --shadow: 0 8px 24px -10px rgba(15, 30, 60, .14);
+  --shadow: 0 8px 24px -10px rgba(11, 45, 50, .16);
   --header-bg: rgba(255, 255, 255, .86);
   color-scheme: light;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --nest: #f0a849;
-    --nest-soft: rgba(240, 168, 73, .12);
-    --bg: #060d1a;
-    --surface: #0d1a30;
-    --surface-2: #11213b;
-    --border: rgba(148, 182, 235, .16);
-    --border-strong: rgba(148, 182, 235, .28);
-    --text: #e8eefa;
+    --nest: #f0a35e;
+    --nest-bright: #f0a35e;
+    --accent-gradient: linear-gradient(110deg, #6cc3cc 10%, #f0a35e 95%);
+    --nest-soft: rgba(240, 163, 94, .12);
+    --bg: #061416;
+    --surface: #0c2226;
+    --surface-2: #112b30;
+    --border: rgba(150, 200, 205, .16);
+    --border-strong: rgba(150, 200, 205, .28);
+    --text: #e6f1f2;
     --text-strong: #ffffff;
-    --muted: #a3b3cc;
-    --primary: #5aaeff;
-    --primary-strong: #4aa3ff;
-    --primary-soft: rgba(74, 163, 255, .14);
+    --muted: #a0b8bb;
+    --primary: #6cc3cc;
+    --primary-strong: #8dd3da;
+    --primary-soft: rgba(108, 195, 204, .14);
+    --on-primary: #062a2f;
     --success: #34d399;
     --success-soft: rgba(52, 211, 153, .12);
     --warning: #fbbf24;
@@ -55,7 +63,7 @@
     --danger: #f87171;
     --danger-soft: rgba(248, 113, 113, .12);
     --shadow: 0 10px 30px -12px rgba(0, 0, 0, .6);
-    --header-bg: rgba(6, 13, 26, .8);
+    --header-bg: rgba(6, 20, 22, .8);
     color-scheme: dark;
   }
 }
@@ -120,9 +128,10 @@ img, svg { max-width: 100%; }
 .site-header .container { display: flex; align-items: center; gap: 1rem; min-height: var(--header-h); }
 .brand { display: inline-flex; align-items: center; gap: .55rem; text-decoration: none; color: var(--text-strong); font-weight: 800; }
 .brand-mark {
-  width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center;
-  background: var(--brand-gradient); color: #fff; font-family: var(--font-display), sans-serif; font-size: 1.05rem;
+  width: 42px; height: 42px; border-radius: 50%; flex: none; display: block;
+  background: #fff; border: 1px solid var(--border); padding: 2px;
 }
+.brand-name .brand-kiota { color: var(--nest); }
 .brand-name { font-family: var(--font-display), sans-serif; font-size: 1.05rem; line-height: 1.1; }
 .brand-name small { display: block; font-size: .7rem; font-weight: 600; color: var(--muted); letter-spacing: .04em; }
 .nav { margin-left: auto; display: flex; align-items: center; gap: .25rem; flex-wrap: wrap; }
@@ -149,14 +158,14 @@ img, svg { max-width: 100%; }
   text-decoration: none; cursor: pointer; border: 1px solid transparent; transition: transform .15s var(--ease), background .15s;
   min-height: 44px;
 }
-.btn-primary { background: var(--primary); color: #fff; }
-.btn-primary:hover { background: var(--primary-strong); color: #fff; transform: translateY(-1px); }
+.btn-primary { background: var(--primary); color: var(--on-primary); }
+.btn-primary:hover { background: var(--primary-strong); color: var(--on-primary); transform: translateY(-1px); }
 .btn-ghost { background: var(--surface); color: var(--text-strong); border-color: var(--border-strong); }
 .btn-ghost:hover { border-color: var(--primary); color: var(--primary); }
 .btn-danger { background: var(--surface); color: var(--danger); border-color: var(--danger); }
 .btn-small { padding: .4rem .75rem; min-height: 36px; font-size: .88rem; }
 .btn[disabled], .btn[aria-disabled="true"] { opacity: .6; cursor: not-allowed; transform: none; }
-.nav .btn-primary { color: #fff; }
+.nav .btn-primary { color: var(--on-primary); }
 .actions { display: flex; flex-wrap: wrap; gap: .75rem; align-items: center; }
 
 /* ---------- Sections ---------- */
@@ -166,8 +175,12 @@ img, svg { max-width: 100%; }
   background: radial-gradient(55% 60% at 85% 0%, var(--primary-soft), transparent 70%),
               radial-gradient(40% 50% at 0% 100%, var(--nest-soft), transparent 70%);
 }
+.hero-grid { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2.5rem; align-items: center; }
+.hero-emblem { width: clamp(200px, 24vw, 280px); aspect-ratio: 1; border-radius: 50%; background: #fff; border: 1px solid var(--border); box-shadow: var(--shadow); padding: 10px; }
+.hero-emblem img { width: 100%; height: 100%; display: block; }
+@media (max-width: 860px) { .hero-grid { grid-template-columns: 1fr; } .hero-emblem { display: none; } }
 .hero .lead { font-size: clamp(1.05rem, 2vw, 1.25rem); color: var(--muted); max-width: 640px; }
-.hero h1 .accent { background: var(--brand-gradient); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.hero h1 .accent { background: var(--accent-gradient); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .section { padding: clamp(2.5rem, 6vw, 4.5rem) 0; }
 .section-alt { background: var(--surface); border-block: 1px solid var(--border); }
 .section-head { max-width: 680px; margin-bottom: 2rem; }
@@ -198,14 +211,14 @@ img, svg { max-width: 100%; }
 /* Path: Labs → Kiota → Ventures */
 .path { list-style: none; margin: 0; padding: 0; display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); counter-reset: path; }
 .path li { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 1.2rem 1.3rem; position: relative; }
-.path li.here { border-color: var(--nest); box-shadow: 0 0 0 3px var(--nest-soft); }
+.path li.here { border-color: var(--nest-bright); box-shadow: 0 0 0 3px var(--nest-soft); }
 .path .step { font-size: .78rem; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
 .path h3 { margin: .2rem 0 .3rem; }
 .path p { margin: 0; color: var(--muted); font-size: .95rem; }
 
 /* Stages */
 .stages { list-style: none; margin: 0; padding: 0; display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); }
-.stage { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 1.3rem; border-top: 4px solid var(--nest); }
+.stage { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 1.3rem; border-top: 4px solid var(--nest-bright); }
 .section-alt .stage { background: var(--bg); }
 .stage-num { font-family: var(--font-display), sans-serif; font-weight: 800; color: var(--nest); font-size: 1.4rem; }
 .stage h3 { margin: .1rem 0 .4rem; }
@@ -226,8 +239,8 @@ img, svg { max-width: 100%; }
 }
 .cta h2 { color: #fff; margin-bottom: .3rem; }
 .cta p { margin: 0; opacity: .92; }
-.cta .btn-primary { background: #fff; color: #11336b; }
-.cta .btn-primary:hover { background: #eaf2ff; color: #0a1628; }
+.cta .btn-primary { background: #fff; color: #0f4148; }
+.cta .btn-primary:hover { background: #fbf1e9; color: #0b1f24; }
 
 /* ---------- Forms ---------- */
 .form { display: grid; gap: 1.1rem; max-width: var(--reading); }
@@ -269,7 +282,7 @@ input[aria-invalid="true"], textarea[aria-invalid="true"], select[aria-invalid="
 .dash-head h1 { margin: 0; font-size: clamp(1.7rem, 3.5vw, 2.4rem); }
 .tabs { display: flex; flex-wrap: wrap; gap: .4rem; margin-bottom: 1.25rem; }
 .tabs a { text-decoration: none; padding: .4rem .8rem; border-radius: 999px; border: 1px solid var(--border); color: var(--text); font-size: .9rem; background: var(--surface); }
-.tabs a[aria-current="page"] { background: var(--primary); border-color: var(--primary); color: #fff; }
+.tabs a[aria-current="page"] { background: var(--primary); border-color: var(--primary); color: var(--on-primary); }
 .kpis { display: grid; gap: .8rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); margin-bottom: 1.5rem; }
 .kpi { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: .9rem 1rem; }
 .kpi strong { display: block; font-size: 1.6rem; font-family: var(--font-display), sans-serif; color: var(--text-strong); line-height: 1.1; }
@@ -291,7 +304,7 @@ td a { font-weight: 600; }
 
 .progress { display: grid; grid-template-columns: repeat(5, 1fr); gap: .35rem; margin: .8rem 0 0; padding: 0; list-style: none; }
 .progress li { font-size: .78rem; text-align: center; color: var(--muted); padding-top: .55rem; border-top: 5px solid var(--border); }
-.progress li.reached { border-top-color: var(--nest); color: var(--text-strong); font-weight: 600; }
+.progress li.reached { border-top-color: var(--nest-bright); color: var(--text-strong); font-weight: 600; }
 
 .answers { display: grid; gap: 1rem; }
 .answers dt { font-weight: 700; color: var(--text-strong); font-size: .92rem; }
@@ -306,6 +319,8 @@ td a { font-weight: 600; }
 .site-footer h2 { font-size: .8rem; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); margin-bottom: .6rem; }
 .site-footer ul { list-style: none; margin: 0; padding: 0; display: grid; gap: .35rem; }
 .site-footer a { color: var(--text); text-decoration: none; }
+.footer-brand { display: flex; align-items: center; gap: .55rem; font-family: var(--font-display), sans-serif; font-weight: 800; color: var(--text-strong); margin-bottom: .4rem; }
+.footer-brand .brand-kiota { color: var(--nest); }
 .site-footer a:hover { color: var(--primary); text-decoration: underline; }
 .footer-base { margin-top: 2rem; padding-top: 1.25rem; border-top: 1px solid var(--border); color: var(--muted); display: flex; flex-wrap: wrap; gap: .5rem 1.25rem; justify-content: space-between; }
 
