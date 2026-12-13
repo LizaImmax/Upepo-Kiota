@@ -39,6 +39,7 @@ export default async function Cohorts() {
                       <p className="small" style={{ margin: 0 }}>
                         {fmtDate(c.starts_on)} – {fmtDate(c.ends_on)}
                       </p>
+                      {c.demo_day && <p className="small muted" style={{ margin: ".3rem 0 0" }}>Demo day {fmtDate(c.demo_day)}</p>}
                     </Link>
                   ))}
                 </div>

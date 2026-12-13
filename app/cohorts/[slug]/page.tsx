@@ -24,7 +24,8 @@ export default async function CohortPage({ params }: { params: Promise<{ slug: s
     ["Applications open", fmtDate(cohort.applications_open)],
     ["Applications close", fmtDate(cohort.applications_close)],
     ["Programme starts", fmtDate(cohort.starts_on)],
-    ["Demo day / end", fmtDate(cohort.ends_on)],
+    ["Programme ends", fmtDate(cohort.ends_on)],
+    ["Demo day", fmtDate(cohort.demo_day)],
   ];
   if (cohort.seats) rows.push(["Places", String(cohort.seats)]);
 
@@ -45,6 +46,16 @@ export default async function CohortPage({ params }: { params: Promise<{ slug: s
             </tbody>
           </table>
         </div>
+        {cohort.demo_day && (
+          <div className="card" style={{ marginBottom: "1.5rem" }}>
+            <h2 style={{ fontSize: "1.2rem", marginTop: 0 }}>Demo day: {fmtDate(cohort.demo_day)}</h2>
+            <p style={{ margin: 0 }} className="muted">
+              Founders who reach the Launch stage present what they built and what they learned. Projects that come out
+              venture-ready can move on to Upepo Ventures and Upepo Studio.
+            </p>
+            {cohort.demo_day_details && <p style={{ margin: ".6rem 0 0", whiteSpace: "pre-wrap" }}>{cohort.demo_day_details}</p>}
+          </div>
+        )}
         {cohort.status === "open" ? (
           <Link className="btn btn-primary" href={`/apply?cohort=${cohort.slug}`}>Apply to {cohort.name}</Link>
         ) : (

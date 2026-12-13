@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { listMentors } from "@/lib/data";
 import { TEAM_EMAIL } from "@/lib/env";
 
@@ -44,7 +45,11 @@ export default async function Mentors() {
               We look for people who will give honest, practical feedback for an hour or two a month during a cohort.
               Tell us what you&rsquo;ve built and what you can help with.
             </p>
-            <a className="btn btn-ghost" href={`mailto:${TEAM_EMAIL}?subject=${subject}`}>Email the Kiota team</a>
+            <div className="actions">
+              <Link className="btn btn-primary" href="/mentors/join">Offer to mentor</Link>
+              <Link className="btn btn-ghost" href="/mentors/agreement">Read the mentor agreement</Link>
+              <a className="small" href={`mailto:${TEAM_EMAIL}?subject=${subject}`}>Or email the Kiota team</a>
+            </div>
           </div>
         </div>
       </section>

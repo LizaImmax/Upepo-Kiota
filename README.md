@@ -6,10 +6,11 @@ The site has four parts:
 
 | Part | Where | Who |
 |---|---|---|
-| Programme pages | `/`, `/programme`, `/cohorts`, `/mentors`, `/faq`, `/privacy` | Everyone |
+| Programme pages | `/`, `/programme`, `/cohorts`, `/mentors`, `/faq`, `/privacy`, `/agreement`, `/mentors/agreement` | Everyone |
 | Application form | `/apply` | Anyone signed in |
+| Mentor sign-up | `/mentors/join` | Anyone signed in |
 | Founder workspace | `/workspace`, `/workspace/<venture>` | Applicants and accepted founders |
-| Review dashboard | `/review` (applications, ventures, cohorts, mentors) | Kiota staff |
+| Review dashboard | `/review` (applications, ventures, cohorts, mentors, outcomes, team and data) | Kiota staff |
 
 Part of the Upepo ecosystem, alongside [Upepo Labs](https://github.com/LizaImmax/upepo-labs-2). Built with Next.js 16 (App Router, server actions) and Supabase (sign-in by email link, Postgres with row level security). It uses the **same Supabase project as Upepo Labs**, so one Upepo account works on both sites. Every Kiota table starts with `kiota_`.
 
@@ -17,7 +18,11 @@ Part of the Upepo ecosystem, alongside [Upepo Labs](https://github.com/LizaImmax
 
 1. A visitor signs in with an email link and fills in the application. They can edit it until someone starts reviewing it, and withdraw it until a decision.
 2. Staff score each application on three things (a real problem, something that works, ready to learn) from 1 to 5 and set its status: being reviewed, shortlisted, accepted or not this time. The applicant sees the status and the note in their workspace, and gets an email if email is set up.
-3. Accepting an application creates a **venture**. The founder and staff track it through Explore → Build → Validate → Launch → Graduated, with milestones and mentor sessions. Only staff move a venture between stages.
+3. Accepting an application creates a **venture**. The founder first accepts the participant agreement (`/agreement`; bump `AGREEMENT_VERSION` in `lib/content.ts` to ask everyone again after a change). The founder and staff then track it through Explore → Build → Validate → Launch → Graduated, with milestones and mentor sessions. Only staff move a venture between stages.
+4. Each cohort can have a **demo day** (date and details), shown on its public page and in its founders' workspaces.
+5. When a venture graduates, staff set its **next step** (Upepo Ventures, Upepo Studio, continuing independently, or paused) with a note; the founder sees it in their workspace and gets an email. Staff also record **outcomes** (prototype built, launched, people using it, funding raised), totalled per cohort on `/review/outcomes`.
+6. People offer to **mentor** at `/mentors/join` and accept the mentor agreement. Staff add them to the roster from `/review/mentors`; they appear on the public page only if they said they may be listed.
+7. **Data retention:** declined and withdrawn applications are deleted 12 months after the decision (`RETENTION_MONTHS` in `lib/content.ts`). `/review/staff` shows how many are due and deletes them with one button.
 
 The database enforces the rules, not just the pages: applications only go to published, open cohorts; one account can have at most 3 applications under consideration; applicants can't read each other's work or change their own status. See `supabase/schema.sql`.
 
@@ -57,6 +62,7 @@ Without Supabase settings the programme pages still work. Sign-in, applications 
    ```sql
    insert into public.kiota_staff (user_id) select id from auth.users where email = 'you@example.com';
    ```
+   After that, add and remove other staff on `/review/staff`.
 3. In **Authentication → URL Configuration**, add `https://<your-kiota-site>/auth/callback` (and `http://localhost:3000/auth/callback` for local work) to **Redirect URLs**. Labs' existing settings stay as they are.
 4. Open `/review/cohorts` and add the first cohort. Tick "Show on the public site" and set the status to "Open for applications" when you're ready to take applications.
 
@@ -69,11 +75,13 @@ Without Supabase settings the programme pages still work. Sign-in, applications 
 
 ## Tests
 
-`supabase/tests.sql` checks the database rules (46 checks: who can read and write what, the open-cohort and 3-application limits, scoring, decisions, ventures, milestones, withdrawals). Run it only against a **throwaway** Postgres that has the Supabase `auth` schema and roles, after `schema.sql`:
+`supabase/tests.sql` checks the database rules (70 checks: who can read and write what, the open-cohort and 3-application limits, scoring, decisions, ventures, milestones, withdrawals, staff management, mentor sign-ups, outcomes, the participant agreement and data retention). Run it only against a **throwaway** Postgres. On plain Postgres, load `supabase/ci/auth-stub.sql` first; it stands in for Supabase's `auth` schema and roles:
 
 ```bash
-psql -v ON_ERROR_STOP=1 -o /dev/null -f supabase/schema.sql -f supabase/tests.sql
+psql -v ON_ERROR_STOP=1 -o /dev/null -f supabase/ci/auth-stub.sql -f supabase/schema.sql -f supabase/tests.sql
 ```
+
+GitHub Actions (`.github/workflows/ci.yml`) runs the type check, the build and these database tests on every push to `main` and every pull request.
 
 It runs inside a transaction and rolls back. Each check prints `ok - …`; the first failure stops the run.
 

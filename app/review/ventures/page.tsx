@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { getSupabase } from "@/lib/supabase/server";
-import { STAGE_LABEL } from "@/lib/content";
+import { NEXT_STEP_LABEL, STAGE_LABEL } from "@/lib/content";
 import { fmtDate, listCohorts, type Venture } from "@/lib/data";
 
 type Row = Venture & { kiota_milestones: { done_at: string | null }[] };
@@ -31,7 +31,7 @@ export default async function ReviewVentures() {
         <div className="table-wrap">
           <table>
             <caption className="sr-only">Ventures</caption>
-            <thead><tr><th scope="col">Venture</th><th scope="col">Cohort</th><th scope="col">Stage</th><th scope="col">Milestones</th><th scope="col">Started</th></tr></thead>
+            <thead><tr><th scope="col">Venture</th><th scope="col">Cohort</th><th scope="col">Stage</th><th scope="col">Milestones</th><th scope="col">Next step</th><th scope="col">Agreement</th><th scope="col">Started</th></tr></thead>
             <tbody>
               {ventures.map((v) => {
                 const done = v.kiota_milestones.filter((m) => m.done_at).length;
@@ -41,6 +41,8 @@ export default async function ReviewVentures() {
                     <td>{v.cohort_id ? cohortName.get(v.cohort_id) ?? "—" : "—"}</td>
                     <td><span className={`badge badge-${v.stage}`}>{STAGE_LABEL[v.stage]}</span></td>
                     <td>{done} of {v.kiota_milestones.length} done</td>
+                    <td>{v.next_step ? NEXT_STEP_LABEL[v.next_step].split(" (")[0] : "—"}</td>
+                    <td>{v.agreement_accepted_at ? "Accepted" : "Not yet"}</td>
                     <td style={{ whiteSpace: "nowrap" }}>{fmtDate(v.created_at)}</td>
                   </tr>
                 );

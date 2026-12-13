@@ -36,6 +36,8 @@ export default function Footer() {
             <ul>
               <li><a href={`mailto:${TEAM_EMAIL}`}>{TEAM_EMAIL}</a></li>
               <li><Link href="/privacy">Privacy</Link></li>
+              <li><Link href="/agreement">Participant agreement</Link></li>
+              <li><Link href="/mentors/agreement">Mentor agreement</Link></li>
             </ul>
           </div>
         </div>

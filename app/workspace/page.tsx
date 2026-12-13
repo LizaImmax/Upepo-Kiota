@@ -5,7 +5,7 @@ import SubmitButton from "@/components/SubmitButton";
 import { requireViewer } from "@/lib/auth";
 import { isConfigured } from "@/lib/env";
 import { getSupabase } from "@/lib/supabase/server";
-import { APP_STATUS_LABEL, STAGE_LABEL } from "@/lib/content";
+import { AGREEMENT_VERSION, APP_STATUS_LABEL, STAGE_LABEL } from "@/lib/content";
 import { fmtDate, type Application, type Venture } from "@/lib/data";
 import { withdrawApplication } from "./actions";
 import { signOut } from "@/app/signin/actions";
@@ -73,6 +73,9 @@ export default async function Workspace({ searchParams }: { searchParams: Promis
                 <Link className="card card-link" key={v.id} href={`/workspace/${v.id}`}>
                   <span className={`badge badge-${v.stage}`}>{STAGE_LABEL[v.stage]}</span>
                   <h3 style={{ marginTop: ".6rem" }}>{v.name}</h3>
+                  {v.agreement_version !== AGREEMENT_VERSION && (
+                    <p className="small" style={{ margin: "0 0 .3rem", color: "var(--warning)" }}>Please accept the participant agreement</p>
+                  )}
                   <p className="muted small" style={{ margin: 0 }}>Open milestones and mentor sessions →</p>
                 </Link>
               ))}

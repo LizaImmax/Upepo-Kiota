@@ -13,6 +13,8 @@ export type Cohort = {
   ends_on: string | null;
   seats: number | null;
   published: boolean;
+  demo_day: string | null;
+  demo_day_details: string;
 };
 
 export type Mentor = {
@@ -55,10 +57,38 @@ export type Venture = {
   name: string;
   stage: "explore" | "build" | "validate" | "launch" | "graduated";
   created_at: string;
+  next_step: NextStep | null;
+  handoff_note: string;
+  handoff_at: string | null;
+  demo_link: string | null;
+  prototype_built: boolean;
+  launched: boolean;
+  users_reached: number | null;
+  funding_raised_kes: number | null;
+  outcome_note: string;
+  agreement_version: string | null;
+  agreement_accepted_at: string | null;
+};
+
+export type NextStep = "ventures" | "studio" | "independent" | "paused";
+
+export type MentorApplication = {
+  id: string;
+  user_id: string;
+  name: string;
+  email: string;
+  role: string;
+  focus: string;
+  experience: string;
+  link: string | null;
+  availability: "1h-month" | "2h-month" | "4h-month";
+  list_publicly: boolean;
+  status: "new" | "approved" | "declined";
+  created_at: string;
 };
 
 export const COHORT_FIELDS =
-  "id, slug, name, summary, status, applications_open, applications_close, starts_on, ends_on, seats, published";
+  "id, slug, name, summary, status, applications_open, applications_close, starts_on, ends_on, seats, published, demo_day, demo_day_details";
 
 export async function listCohorts(): Promise<Cohort[]> {
   const supabase = await getSupabase();

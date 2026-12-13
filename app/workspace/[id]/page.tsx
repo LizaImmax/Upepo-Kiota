@@ -4,10 +4,10 @@ import { notFound } from "next/navigation";
 import SubmitButton from "@/components/SubmitButton";
 import { requireViewer } from "@/lib/auth";
 import { getSupabase } from "@/lib/supabase/server";
-import { STAGES, STAGE_LABEL } from "@/lib/content";
-import { fmtDate, fmtDateTime, type Venture } from "@/lib/data";
-import { addMilestone, addSession, deleteMilestone, deleteSession, toggleMilestone } from "../actions";
-import { setVentureStage } from "@/app/review/actions";
+import { AGREEMENT_VERSION, ECOSYSTEM, NEXT_STEP_LABEL, STAGES, STAGE_LABEL } from "@/lib/content";
+import { COHORT_FIELDS, fmtDate, fmtDateTime, type Cohort, type Venture } from "@/lib/data";
+import { acceptAgreement, addMilestone, addSession, deleteMilestone, deleteSession, toggleMilestone } from "../actions";
+import { saveOutcome, setVentureStage } from "@/app/review/actions";
 
 export const metadata: Metadata = { title: "Venture workspace", robots: { index: false } };
 
@@ -18,13 +18,20 @@ const ERRORS: Record<string, string> = {
   milestone: "Give the milestone a title (2–200 characters) and a stage.",
   session: "Add the mentor's name and a date and time for the session.",
   stage: "Only Kiota staff can change the stage.",
+  outcome: "Check the outcome: numbers must be whole and not negative, and the demo link must start with https://.",
+  agreement: "Tick the box to accept the participant agreement.",
+};
+
+const NEXT_STEP_LINK: Partial<Record<NonNullable<Venture["next_step"]>, { href: string; text: string }>> = {
+  ventures: { href: ECOSYSTEM.ventures, text: "Visit Upepo Ventures" },
+  studio: { href: ECOSYSTEM.studio, text: "Visit Upepo Studio" },
 };
 
 const ORDER: Venture["stage"][] = ["explore", "build", "validate", "launch", "graduated"];
 
 export default async function VenturePage({
   params, searchParams,
-}: { params: Promise<{ id: string }>; searchParams: Promise<{ error?: string }> }) {
+}: { params: Promise<{ id: string }>; searchParams: Promise<{ error?: string; saved?: string }> }) {
   const { id } = await params;
   const sp = await searchParams;
   const viewer = await requireViewer(`/workspace/${id}`);
@@ -35,11 +42,18 @@ export default async function VenturePage({
   const venture = v as Venture | null;
   if (!venture) notFound();
 
-  const [{ data: ms }, { data: ss }] = await Promise.all([
+  const [{ data: ms }, { data: ss }, { data: cohortData }] = await Promise.all([
     supabase.from("kiota_milestones").select("id, title, stage, due_on, done_at").eq("venture_id", id)
       .order("due_on", { ascending: true, nullsFirst: false }).order("created_at"),
     supabase.from("kiota_sessions").select("id, mentor_name, scheduled_at, topic, notes").eq("venture_id", id).order("scheduled_at"),
+    venture.cohort_id
+      ? supabase.from("kiota_cohorts").select(COHORT_FIELDS).eq("id", venture.cohort_id).maybeSingle()
+      : Promise.resolve({ data: null }),
   ]);
+  const cohort = cohortData as Cohort | null;
+  const isFounder = venture.user_id === viewer.id;
+  const needsAgreement = isFounder && venture.agreement_version !== AGREEMENT_VERSION;
+  const step = venture.next_step;
   const milestones = (ms as Milestone[] | null) ?? [];
   const sessions = (ss as Session[] | null) ?? [];
   const reached = ORDER.indexOf(venture.stage);
@@ -61,6 +75,44 @@ export default async function VenturePage({
         </div>
 
         {sp.error && ERRORS[sp.error] && <div className="notice notice-danger" role="alert"><p>{ERRORS[sp.error]}</p></div>}
+        {sp.saved === "outcome" && <div className="notice notice-success" role="status"><p>Outcome and next step saved.</p></div>}
+        {sp.saved === "agreement" && <div className="notice notice-success" role="status"><p>Thank you. You&rsquo;ve accepted the participant agreement.</p></div>}
+
+        {needsAgreement && (
+          <form action={acceptAgreement} className="notice notice-warning form" style={{ maxWidth: "none" }}>
+            <input type="hidden" name="venture_id" value={venture.id} />
+            <input type="hidden" name="version" value={AGREEMENT_VERSION} />
+            <p>
+              <strong>{venture.agreement_version ? "The participant agreement has changed." : "One step before you start:"}</strong>{" "}
+              please read the <Link href="/agreement" target="_blank">participant agreement</Link>. In short: you keep
+              your work, Kiota takes no equity, and both sides keep things confidential.
+            </p>
+            <label className="check"><input type="checkbox" name="accept" required /> <span>I have read and accept the participant agreement (version {AGREEMENT_VERSION}).</span></label>
+            <div><SubmitButton className="btn btn-primary btn-small" pendingText="Saving…">Accept</SubmitButton></div>
+          </form>
+        )}
+        {!isFounder && viewer.isStaff && (
+          <p className="small muted">
+            Participant agreement: {venture.agreement_accepted_at
+              ? `accepted ${fmtDate(venture.agreement_accepted_at)} (version ${venture.agreement_version})`
+              : "not accepted yet"}
+          </p>
+        )}
+
+        {step && (
+          <div className="notice notice-success">
+            <p><strong>Next step: {NEXT_STEP_LABEL[step]}</strong>{venture.handoff_at && <span className="muted small"> · since {fmtDate(venture.handoff_at)}</span>}</p>
+            {venture.handoff_note && <p style={{ whiteSpace: "pre-wrap" }}>{venture.handoff_note}</p>}
+            {NEXT_STEP_LINK[step] && <p><a href={NEXT_STEP_LINK[step]!.href}>{NEXT_STEP_LINK[step]!.text} →</a></p>}
+          </div>
+        )}
+
+        {cohort?.demo_day && (
+          <p className="small">
+            <strong>{cohort.name} demo day:</strong> {fmtDate(cohort.demo_day)}
+            {cohort.demo_day_details && <> · {cohort.demo_day_details}</>}
+          </p>
+        )}
 
         <ol className="progress" aria-label="Programme stage">
           {ORDER.map((s, i) => (
@@ -77,6 +129,52 @@ export default async function VenturePage({
             </select>
             <SubmitButton className="btn btn-ghost btn-small">Update stage</SubmitButton>
           </form>
+        )}
+
+        {viewer.isStaff && (
+          <details className="card" style={{ marginTop: "1rem" }} open={venture.stage === "graduated" && !step}>
+            <summary style={{ cursor: "pointer", fontWeight: 600 }}>Outcomes and next step (staff)</summary>
+            <form action={saveOutcome} className="form" style={{ maxWidth: "none", marginTop: "1rem" }}>
+              <input type="hidden" name="id" value={venture.id} />
+              <div className="field-row">
+                <div className="field">
+                  <label htmlFor="next_step">Next step after Kiota</label>
+                  <select id="next_step" name="next_step" defaultValue={step ?? ""}>
+                    <option value="">Not decided yet</option>
+                    {Object.entries(NEXT_STEP_LABEL).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+                  </select>
+                </div>
+                <div className="field">
+                  <label htmlFor="demo_link">Demo day or pitch link</label>
+                  <input id="demo_link" name="demo_link" type="url" pattern="https://.*" defaultValue={venture.demo_link ?? ""} />
+                </div>
+              </div>
+              <div className="field">
+                <label htmlFor="handoff_note">Note for the founder about the next step</label>
+                <textarea id="handoff_note" name="handoff_note" rows={2} maxLength={2000} defaultValue={venture.handoff_note} />
+              </div>
+              <div className="field-row">
+                <div className="field">
+                  <label htmlFor="users_reached">People using it</label>
+                  <input id="users_reached" name="users_reached" type="number" min={0} step={1} defaultValue={venture.users_reached ?? ""} />
+                </div>
+                <div className="field">
+                  <label htmlFor="funding_raised_kes">Funding raised (KES)</label>
+                  <input id="funding_raised_kes" name="funding_raised_kes" type="number" min={0} step={1} defaultValue={venture.funding_raised_kes ?? ""} />
+                </div>
+              </div>
+              <div className="actions">
+                <label className="check"><input type="checkbox" name="prototype_built" defaultChecked={venture.prototype_built} /> <span>Working prototype built</span></label>
+                <label className="check"><input type="checkbox" name="launched" defaultChecked={venture.launched} /> <span>Launched to the public</span></label>
+              </div>
+              <div className="field">
+                <label htmlFor="outcome_note">Outcome notes (staff only)</label>
+                <textarea id="outcome_note" name="outcome_note" rows={2} maxLength={2000} defaultValue={venture.outcome_note} />
+              </div>
+              <label className="check"><input type="checkbox" name="notify" defaultChecked /> <span>Email the founder when the next step changes</span></label>
+              <div><SubmitButton className="btn btn-primary btn-small">Save outcomes</SubmitButton></div>
+            </form>
+          </details>
         )}
 
         <div className="kpis" style={{ marginTop: "1.5rem" }}>

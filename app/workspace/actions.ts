@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { getSupabase } from "@/lib/supabase/server";
+import { AGREEMENT_VERSION } from "@/lib/content";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const STAGES = ["explore", "build", "validate", "launch", "graduated"];
@@ -87,4 +88,16 @@ export async function deleteSession(form: FormData) {
   if (!UUID.test(id) || !UUID.test(venture)) back("/workspace", "missing");
   await supabase.from("kiota_sessions").delete().eq("id", id);
   back(`/workspace/${venture}`);
+}
+
+export async function acceptAgreement(form: FormData) {
+  const venture = String(form.get("venture_id") ?? "");
+  const version = String(form.get("version") ?? "");
+  const supabase = await client();
+  if (!UUID.test(venture)) back("/workspace", "missing");
+  const path = `/workspace/${venture}`;
+  if (form.get("accept") !== "on" || version !== AGREEMENT_VERSION) back(path, "agreement");
+  const { error } = await supabase.rpc("kiota_accept_agreement", { p_venture: venture, p_version: version });
+  revalidatePath(path);
+  redirect(error ? `${path}?error=agreement` : `${path}?saved=agreement`);
 }
