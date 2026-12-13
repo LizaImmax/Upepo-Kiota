@@ -21,6 +21,8 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npm run build
+      - name: Build for Cloudflare Workers
+        run: npm run cf:build
 
   database:
     name: Database rules

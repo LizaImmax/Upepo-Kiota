@@ -1,0 +1,19 @@
+// Cloudflare Workers deployment for Upepo Kiota (built with @opennextjs/cloudflare).
+// Connect this repository in Cloudflare: Workers & Pages → upepo-kiota → Settings → Builds.
+// Build command: npm run cf:build   Deploy command: npx wrangler deploy
+// Set NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY and NEXT_PUBLIC_SITE_URL as
+// build variables (Settings → Builds → Variables): Next.js writes them into the build.
+// Set RESEND_API_KEY as a secret, and KIOTA_FROM_EMAIL / KIOTA_TEAM_EMAIL as variables
+// (Settings → Variables and Secrets).
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "upepo-kiota",
+  "main": ".open-next/worker.js",
+  "compatibility_date": "2026-11-01",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "assets": {
+    "directory": ".open-next/assets",
+    "binding": "ASSETS"
+  },
+  "observability": { "enabled": true }
+}

@@ -50,7 +50,7 @@ Without Supabase settings the programme pages still work. Sign-in, applications 
 |---|---|---|
 | `NEXT_PUBLIC_SUPABASE_URL` | Yes | Supabase project URL (Settings → API). The same project as Upepo Labs. |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Yes | The project's public anon key. Never use the service-role key here. |
-| `NEXT_PUBLIC_SITE_URL` | Yes | The site's public address, e.g. `https://upepo-kiota.vercel.app`. Used in sign-in and email links. |
+| `NEXT_PUBLIC_SITE_URL` | Yes | The site's public address, e.g. `https://upepo-kiota.immaxliza.workers.dev`. Used in sign-in and email links. |
 | `RESEND_API_KEY` | No | Sends application and decision emails through Resend. Leave it out and the site works without emails. |
 | `KIOTA_FROM_EMAIL` | With Resend | Sender, e.g. `Upepo Kiota <kiota@your-domain>`. The domain must be verified in Resend. |
 | `KIOTA_TEAM_EMAIL` | No | Where new-application alerts go. |
@@ -66,12 +66,20 @@ Without Supabase settings the programme pages still work. Sign-in, applications 
 3. In **Authentication → URL Configuration**, add `https://<your-kiota-site>/auth/callback` (and `http://localhost:3000/auth/callback` for local work) to **Redirect URLs**. Labs' existing settings stay as they are.
 4. Open `/review/cohorts` and add the first cohort. Tick "Show on the public site" and set the status to "Open for applications" when you're ready to take applications.
 
-## Deploy on Vercel
+## Deploy on Cloudflare Workers
 
-1. In Vercel, **Add New → Project**, import this GitHub repository.
-2. Leave **Root Directory** as it is (the repository root). The framework is detected as Next.js.
-3. Add the environment variables above, then **Deploy**.
-4. Put the deployed address in `NEXT_PUBLIC_SITE_URL` and in the Supabase redirect URLs, then redeploy.
+The site runs on Cloudflare Workers through the OpenNext adapter (`@opennextjs/cloudflare`). The Worker settings are in `wrangler.jsonc`; the Worker is called `upepo-kiota`.
+
+1. In Cloudflare, open **Workers & Pages → upepo-kiota → Settings → Builds** and connect this GitHub repository (branch `main`). If the Worker doesn't exist yet, use **Create → Import a repository** instead.
+2. Set the commands:
+   - **Build command:** `npm run cf:build`
+   - **Deploy command:** `npx wrangler deploy`
+3. Under **Builds → Variables**, add `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` and `NEXT_PUBLIC_SITE_URL` (e.g. `https://upepo-kiota.immaxliza.workers.dev`). Next.js writes these into the build, so they must be set here, not only on the Worker.
+4. Under **Settings → Variables and Secrets**, add `RESEND_API_KEY` as a secret, and `KIOTA_FROM_EMAIL` and `KIOTA_TEAM_EMAIL` as text variables.
+5. Retry the build (or merge to `main`). Every merge to `main` then builds and deploys automatically, and the build shows up as a check on GitHub.
+6. Put the site's address in the Supabase redirect URLs (step 3 above).
+
+To build and try the Worker locally: `npm run cf:preview`. To deploy from your own computer instead: `npx wrangler login`, then `npm run cf:deploy`.
 
 ## Tests
 
