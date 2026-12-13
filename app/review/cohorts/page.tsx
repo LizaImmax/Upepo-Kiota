@@ -33,6 +33,12 @@ function CohortForm({ c }: { c?: Cohort }) {
             <input id={`${k}-${c?.id ?? "new"}`} type="date" name={k} defaultValue={c?.[k] ?? ""} /></div>
         ))}
       </div>
+      <div className="field-row">
+        <div className="field"><label htmlFor={`demo_day-${c?.id ?? "new"}`}>Demo day</label>
+          <input id={`demo_day-${c?.id ?? "new"}`} type="date" name="demo_day" defaultValue={c?.demo_day ?? ""} /></div>
+        <div className="field" style={{ flex: 3 }}><label htmlFor={`demo_details-${c?.id ?? "new"}`}>Demo day details (place, time, how to attend)</label>
+          <input id={`demo_details-${c?.id ?? "new"}`} type="text" name="demo_day_details" maxLength={1000} defaultValue={c?.demo_day_details ?? ""} /></div>
+      </div>
       <label className="check"><input type="checkbox" name="published" defaultChecked={c?.published ?? false} /> <span>Show on the public site. People can only apply when it is shown and the status is &ldquo;Open for applications&rdquo;.</span></label>
       <div><SubmitButton>{c ? "Save cohort" : "Add cohort"}</SubmitButton></div>
     </form>

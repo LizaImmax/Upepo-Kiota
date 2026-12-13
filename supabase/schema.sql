@@ -12,7 +12,8 @@
 --                      milestones and mentor sessions.
 --   * Kiota staff:     read every application, score them, decide, manage
 --                      cohorts, mentors and every venture.
--- Staff are added by hand in the SQL editor:
+-- The first staff member is added by hand in the SQL editor; after that, staff
+-- add each other on /review/staff:
 --   insert into public.kiota_staff (user_id) select id from auth.users where email = 'you@example.com';
 -- -----------------------------------------------------------------------------
 
@@ -366,3 +367,267 @@ as $$
 $$;
 revoke all on function public.kiota_review_counts() from public;
 grant execute on function public.kiota_review_counts() to authenticated;
+
+-- =============================================================================
+-- Added after launch: staff management, mentor sign-ups, demo day, graduation
+-- hand-off, outcomes, participant agreement and data retention.
+-- =============================================================================
+
+-- ---------- Staff management ----------
+alter table public.kiota_staff add column if not exists added_by uuid references auth.users (id) on delete set null;
+
+-- Staff list with emails (auth.users is not readable from the site).
+create or replace function public.kiota_list_staff()
+returns table (user_id uuid, email text, added_at timestamptz)
+language sql stable security definer set search_path = public
+as $$
+  select s.user_id, u.email::text, s.added_at
+    from public.kiota_staff s join auth.users u on u.id = s.user_id
+   where public.is_kiota_staff()
+   order by s.added_at;
+$$;
+revoke all on function public.kiota_list_staff() from public;
+grant execute on function public.kiota_list_staff() to authenticated;
+
+-- Adds a staff member by email. They must have signed in to an Upepo site once.
+create or replace function public.kiota_add_staff(p_email text)
+returns uuid
+language plpgsql security definer set search_path = public
+as $$
+declare
+  uid uuid;
+begin
+  if not public.is_kiota_staff() then
+    raise exception 'Only Kiota staff can add staff.' using errcode = 'insufficient_privilege';
+  end if;
+  select id into uid from auth.users where lower(email) = lower(trim(p_email)) limit 1;
+  if uid is null then
+    raise exception 'No Upepo account uses that email yet. Ask them to sign in once first.' using errcode = 'no_data_found';
+  end if;
+  insert into public.kiota_staff (user_id, added_by) values (uid, auth.uid()) on conflict (user_id) do nothing;
+  return uid;
+end;
+$$;
+revoke all on function public.kiota_add_staff(text) from public;
+grant execute on function public.kiota_add_staff(text) to authenticated;
+
+-- Removes a staff member. You can't remove yourself, so the team never locks itself out.
+create or replace function public.kiota_remove_staff(p_user uuid)
+returns void
+language plpgsql security definer set search_path = public
+as $$
+begin
+  if not public.is_kiota_staff() then
+    raise exception 'Only Kiota staff can remove staff.' using errcode = 'insufficient_privilege';
+  end if;
+  if p_user = auth.uid() then
+    raise exception 'You can''t remove yourself. Ask another staff member.' using errcode = 'check_violation';
+  end if;
+  delete from public.kiota_staff where user_id = p_user;
+end;
+$$;
+revoke all on function public.kiota_remove_staff(uuid) from public;
+grant execute on function public.kiota_remove_staff(uuid) to authenticated;
+
+-- ---------- Mentor sign-ups ----------
+do $$ begin
+  create type public.kiota_mentor_app_status as enum ('new', 'approved', 'declined');
+exception when duplicate_object then null; end $$;
+
+create table if not exists public.kiota_mentor_applications (
+  id            uuid primary key default gen_random_uuid(),
+  user_id       uuid not null default auth.uid() references auth.users (id) on delete cascade,
+  name          text not null check (length(name) between 2 and 80),
+  email         text not null check (email ~ '^[^@\s]+@[^@\s]+\.[^@\s]+$' and length(email) <= 200),
+  role          text not null check (length(role) between 2 and 120),
+  focus         text not null check (length(focus) between 2 and 300),
+  experience    text not null check (length(experience) between 30 and 2000),
+  link          text check (link is null or link ~ '^https://'),
+  availability  text not null check (availability in ('1h-month', '2h-month', '4h-month')),
+  list_publicly boolean not null default false,
+  agreed        boolean not null check (agreed),
+  status        public.kiota_mentor_app_status not null default 'new',
+  mentor_id     uuid references public.kiota_mentors (id) on delete set null,
+  created_at    timestamptz not null default now()
+);
+create index if not exists kiota_mentor_apps_status_idx on public.kiota_mentor_applications (status, created_at desc);
+alter table public.kiota_mentor_applications enable row level security;
+revoke all on public.kiota_mentor_applications from anon, authenticated;
+grant select on public.kiota_mentor_applications to authenticated;
+grant insert (name, email, role, focus, experience, link, availability, list_publicly, agreed)
+  on public.kiota_mentor_applications to authenticated;
+
+drop policy if exists kiota_mentor_apps_read on public.kiota_mentor_applications;
+create policy kiota_mentor_apps_read on public.kiota_mentor_applications
+  for select to authenticated using (user_id = auth.uid() or public.is_kiota_staff());
+drop policy if exists kiota_mentor_apps_insert on public.kiota_mentor_applications;
+create policy kiota_mentor_apps_insert on public.kiota_mentor_applications
+  for insert to authenticated with check (user_id = auth.uid() and status = 'new');
+
+-- One open mentor sign-up per account.
+create or replace function public.kiota_mentor_app_guard()
+returns trigger
+language plpgsql security definer set search_path = public
+as $$
+begin
+  if exists (select 1 from public.kiota_mentor_applications where user_id = new.user_id and status = 'new') then
+    raise exception 'You already have a mentor sign-up waiting for the Kiota team.' using errcode = 'check_violation';
+  end if;
+  new.created_at := now();
+  return new;
+end;
+$$;
+drop trigger if exists kiota_mentor_app_guard on public.kiota_mentor_applications;
+create trigger kiota_mentor_app_guard before insert on public.kiota_mentor_applications
+  for each row execute function public.kiota_mentor_app_guard();
+
+-- Staff approve (adds them to the mentor roster) or decline a sign-up.
+-- They appear on the public page only if they said they may be listed.
+create or replace function public.kiota_decide_mentor(p_id uuid, p_status public.kiota_mentor_app_status)
+returns uuid
+language plpgsql security definer set search_path = public
+as $$
+declare
+  m public.kiota_mentor_applications;
+  new_id uuid;
+begin
+  if not public.is_kiota_staff() then
+    raise exception 'Only Kiota staff can decide on mentor sign-ups.' using errcode = 'insufficient_privilege';
+  end if;
+  if p_status = 'new' then
+    raise exception 'Choose approved or declined.' using errcode = 'check_violation';
+  end if;
+  select * into m from public.kiota_mentor_applications where id = p_id for update;
+  if not found then
+    raise exception 'Mentor sign-up not found.' using errcode = 'no_data_found';
+  end if;
+  if p_status = 'approved' and m.mentor_id is null then
+    insert into public.kiota_mentors (name, role, focus, link, active)
+    values (m.name, m.role, m.focus, m.link, m.list_publicly)
+    returning id into new_id;
+  end if;
+  update public.kiota_mentor_applications
+     set status = p_status, mentor_id = coalesce(new_id, mentor_id)
+   where id = p_id;
+  return coalesce(new_id, m.mentor_id);
+end;
+$$;
+revoke all on function public.kiota_decide_mentor(uuid, public.kiota_mentor_app_status) from public;
+grant execute on function public.kiota_decide_mentor(uuid, public.kiota_mentor_app_status) to authenticated;
+
+-- ---------- Demo day ----------
+alter table public.kiota_cohorts add column if not exists demo_day date;
+alter table public.kiota_cohorts add column if not exists demo_day_details text not null default '';
+do $$ begin
+  alter table public.kiota_cohorts add constraint kiota_cohorts_demo_details_len check (length(demo_day_details) <= 1000);
+exception when duplicate_object then null; end $$;
+
+-- ---------- Graduation hand-off and outcomes (staff set these) ----------
+do $$ begin
+  create type public.kiota_next_step as enum ('ventures', 'studio', 'independent', 'paused');
+exception when duplicate_object then null; end $$;
+
+alter table public.kiota_ventures add column if not exists next_step public.kiota_next_step;
+alter table public.kiota_ventures add column if not exists handoff_note text not null default '';
+alter table public.kiota_ventures add column if not exists handoff_at timestamptz;
+alter table public.kiota_ventures add column if not exists demo_link text;
+alter table public.kiota_ventures add column if not exists prototype_built boolean not null default false;
+alter table public.kiota_ventures add column if not exists launched boolean not null default false;
+alter table public.kiota_ventures add column if not exists users_reached int;
+alter table public.kiota_ventures add column if not exists funding_raised_kes bigint;
+alter table public.kiota_ventures add column if not exists outcome_note text not null default '';
+alter table public.kiota_ventures add column if not exists agreement_version text;
+alter table public.kiota_ventures add column if not exists agreement_accepted_at timestamptz;
+do $$ begin
+  alter table public.kiota_ventures add constraint kiota_ventures_outcome_checks check (
+    length(handoff_note) <= 2000 and length(outcome_note) <= 2000
+    and (demo_link is null or demo_link ~ '^https://')
+    and (users_reached is null or users_reached >= 0)
+    and (funding_raised_kes is null or funding_raised_kes >= 0));
+exception when duplicate_object then null; end $$;
+
+-- Staff-only columns (the update policy already limits updates to staff).
+grant update (next_step, handoff_note, handoff_at, demo_link, prototype_built, launched,
+              users_reached, funding_raised_kes, outcome_note)
+  on public.kiota_ventures to authenticated;
+
+-- ---------- Participant agreement ----------
+-- The founder accepts the current version of the agreement in their workspace.
+create or replace function public.kiota_accept_agreement(p_venture uuid, p_version text)
+returns void
+language plpgsql security definer set search_path = public
+as $$
+begin
+  if p_version is null or length(p_version) not between 1 and 20 then
+    raise exception 'Unknown agreement version.' using errcode = 'check_violation';
+  end if;
+  update public.kiota_ventures
+     set agreement_version = p_version, agreement_accepted_at = now()
+   where id = p_venture and user_id = auth.uid();
+  if not found then
+    raise exception 'Only the founder can accept the agreement for this venture.' using errcode = 'insufficient_privilege';
+  end if;
+end;
+$$;
+revoke all on function public.kiota_accept_agreement(uuid, text) from public;
+grant execute on function public.kiota_accept_agreement(uuid, text) to authenticated;
+
+-- ---------- Outcomes by cohort (staff) ----------
+create or replace function public.kiota_outcomes()
+returns table (cohort_id uuid, ventures bigint, graduated bigint, prototypes bigint, launched bigint,
+               to_ventures bigint, users_reached bigint, funding_raised_kes bigint)
+language sql stable security definer set search_path = public
+as $$
+  select v.cohort_id,
+         count(*),
+         count(*) filter (where v.stage = 'graduated'),
+         count(*) filter (where v.prototype_built),
+         count(*) filter (where v.launched),
+         count(*) filter (where v.next_step = 'ventures'),
+         coalesce(sum(v.users_reached), 0)::bigint,
+         coalesce(sum(v.funding_raised_kes), 0)::bigint
+    from public.kiota_ventures v
+   where public.is_kiota_staff()
+   group by v.cohort_id;
+$$;
+revoke all on function public.kiota_outcomes() from public;
+grant execute on function public.kiota_outcomes() to authenticated;
+
+-- ---------- Data retention ----------
+-- Unsuccessful and withdrawn applications are deleted once they are older than
+-- the retention period (counted from the decision, or the last change).
+-- Accepted applications stay with their venture.
+create or replace function public.kiota_expired_applications(p_months int)
+returns bigint
+language sql stable security definer set search_path = public
+as $$
+  select count(*) from public.kiota_applications a
+   where public.is_kiota_staff()
+     and a.status in ('declined', 'withdrawn')
+     and coalesce(a.decided_at, a.updated_at) < now() - make_interval(months => greatest(p_months, 1));
+$$;
+revoke all on function public.kiota_expired_applications(int) from public;
+grant execute on function public.kiota_expired_applications(int) to authenticated;
+
+create or replace function public.kiota_purge_applications(p_months int)
+returns bigint
+language plpgsql security definer set search_path = public
+as $$
+declare
+  n bigint;
+begin
+  if not public.is_kiota_staff() then
+    raise exception 'Only Kiota staff can delete old applications.' using errcode = 'insufficient_privilege';
+  end if;
+  if p_months is null or p_months < 1 then
+    raise exception 'The retention period must be at least one month.' using errcode = 'check_violation';
+  end if;
+  delete from public.kiota_applications a
+   where a.status in ('declined', 'withdrawn')
+     and coalesce(a.decided_at, a.updated_at) < now() - make_interval(months => p_months);
+  get diagnostics n = row_count;
+  return n;
+end;
+$$;
+revoke all on function public.kiota_purge_applications(int) from public;
+grant execute on function public.kiota_purge_applications(int) to authenticated;

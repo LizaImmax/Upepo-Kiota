@@ -4,7 +4,7 @@ import { useActionState, useState } from "react";
 import Link from "next/link";
 import { submitApplication, type ApplyState } from "./actions";
 import SubmitButton from "@/components/SubmitButton";
-import { PROJECT_STAGES, TEAM_SIZES } from "@/lib/content";
+import { PROJECT_STAGES, RETENTION_MONTHS, TEAM_SIZES } from "@/lib/content";
 import { LIMITS, type ApplicationInput } from "@/lib/validate";
 
 type CohortOption = { id: string; name: string };
@@ -114,7 +114,14 @@ export default function ApplyForm({
             {cohorts.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
           </select>
         </div>
-        <div className="notice"><p>Keep secrets out of your application: no passwords, API keys or private customer data.</p></div>
+        <div className="notice">
+          <p>
+            <strong>Your application is confidential.</strong> Only you and the Kiota review team can read it; it is not
+            shared with mentors, investors or anyone else without asking you. If you&rsquo;re not accepted, it is deleted{" "}
+            {RETENTION_MONTHS} months after the decision.
+          </p>
+          <p>Keep secrets out of it: no passwords, API keys or private customer data.</p>
+        </div>
         <div className="field">
           <label className="check">
             <input type="checkbox" name="consent" required aria-invalid={Boolean(e.consent)} aria-describedby={e.consent ? "consent-error" : undefined} defaultChecked={Boolean(editId)} />

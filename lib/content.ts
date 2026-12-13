@@ -1,6 +1,9 @@
 // Programme copy in one place, so it can be edited without touching the pages.
 // Keep it factual: no invented numbers, people or outcomes.
 
+/** Declined and withdrawn applications are deleted after this many months. */
+export const RETENTION_MONTHS = 12;
+
 export const STAGES = [
   {
     key: "explore",
@@ -83,7 +86,7 @@ export const FAQ = [
   },
   {
     q: "Who sees my application?",
-    a: "Only you and the Kiota review team. Share only what you're comfortable sharing, link to public material where you can, and never include passwords, API keys or private customer data.",
+    a: `Only you and the Kiota review team. It is kept confidential, and if you're not accepted it is deleted ${RETENTION_MONTHS} months after the decision. Share only what you're comfortable sharing, link to public material where you can, and never include passwords, API keys or private customer data.`,
   },
   {
     q: "How long until I hear back?",
@@ -125,3 +128,19 @@ export const ECOSYSTEM = {
   studio: "https://upepo-studio.vercel.app/",
   network: "https://upepo-network.vercel.app/",
 };
+
+/** Bump this when the participant agreement changes: founders are asked to accept it again. */
+export const AGREEMENT_VERSION = "2026-12";
+
+export const NEXT_STEP_LABEL: Record<"ventures" | "studio" | "independent" | "paused", string> = {
+  ventures: "Upepo Ventures (acceleration and investment)",
+  studio: "Upepo Studio (launch media)",
+  independent: "Continuing independently",
+  paused: "Paused",
+};
+
+export const MENTOR_AVAILABILITY = [
+  { value: "1h-month", label: "About 1 hour a month" },
+  { value: "2h-month", label: "About 2 hours a month" },
+  { value: "4h-month", label: "About 4 hours a month" },
+] as const;

@@ -8,6 +8,8 @@ const TABS = [
   { href: "/review/ventures", label: "Ventures" },
   { href: "/review/cohorts", label: "Cohorts" },
   { href: "/review/mentors", label: "Mentors" },
+  { href: "/review/outcomes", label: "Outcomes" },
+  { href: "/review/staff", label: "Team and data" },
 ];
 
 export default function ReviewTabs() {

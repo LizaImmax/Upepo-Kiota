@@ -163,4 +163,78 @@ select pg_temp.act_as('authenticated', '00000000-0000-0000-0000-00000000000c');
 select pg_temp.must_fail($$select public.kiota_decide((select id from public.kiota_applications where project_name = 'Second idea'), 'accepted', '')$$, 'staff cannot decide a withdrawn application');
 reset role;
 
+-- ---------- Staff management ----------
+insert into auth.users (id, email) values ('00000000-0000-0000-0000-00000000000d', 'new.staff@test.invalid');
+select pg_temp.act_as('authenticated', '00000000-0000-0000-0000-00000000000a');
+select pg_temp.must_fail($$select public.kiota_add_staff('founder@test.invalid')$$, 'non-staff cannot add staff');
+select pg_temp.expect((select count(*) from public.kiota_list_staff()) = 0, 'non-staff cannot list staff');
+select pg_temp.must_fail($$select * from public.kiota_staff$$, 'the staff table is not readable directly');
+reset role;
+select pg_temp.act_as('authenticated', '00000000-0000-0000-0000-00000000000c');
+select public.kiota_add_staff('NEW.staff@test.invalid');
+select pg_temp.expect((select count(*) from public.kiota_list_staff()) = 2, 'staff can add staff by email (any case)');
+select pg_temp.must_fail($$select public.kiota_add_staff('nobody@test.invalid')$$, 'adding an unknown email fails');
+select pg_temp.must_fail($$select public.kiota_remove_staff('00000000-0000-0000-0000-00000000000c')$$, 'staff cannot remove themselves');
+select public.kiota_remove_staff('00000000-0000-0000-0000-00000000000d');
+select pg_temp.expect((select count(*) from public.kiota_list_staff()) = 1, 'staff can remove another staff member');
+reset role;
+
+-- ---------- Mentor sign-ups ----------
+select pg_temp.act_as('authenticated', '00000000-0000-0000-0000-00000000000b');
+insert into public.kiota_mentor_applications (name, email, role, focus, experience, link, availability, list_publicly, agreed)
+  values ('Mentor B', 'other@test.invalid', 'Cloud engineer', 'Costs and security', repeat('Built things. ', 4), 'https://example.com/b', '2h-month', true, true);
+select pg_temp.expect((select count(*) from public.kiota_mentor_applications) = 1, 'signed-in users can sign up to mentor');
+select pg_temp.must_fail($$insert into public.kiota_mentor_applications (name, email, role, focus, experience, availability, agreed)
+  values ('Mentor B', 'other@test.invalid', 'Again', 'Again', repeat('Built things. ', 4), '1h-month', true)$$, 'only one open mentor sign-up per account');
+select pg_temp.must_fail($$update public.kiota_mentor_applications set status = 'approved'$$, 'mentors cannot approve themselves');
+select pg_temp.must_fail($$select public.kiota_decide_mentor((select id from public.kiota_mentor_applications limit 1), 'approved')$$, 'non-staff cannot approve mentors');
+reset role;
+select pg_temp.act_as('authenticated', '00000000-0000-0000-0000-00000000000a');
+select pg_temp.must_fail($$insert into public.kiota_mentor_applications (name, email, role, focus, experience, availability, agreed)
+  values ('Mentor A', 'founder@test.invalid', 'Role', 'Focus', repeat('Built things. ', 4), '1h-month', false)$$, 'the mentor agreement must be accepted');
+select pg_temp.expect((select count(*) from public.kiota_mentor_applications) = 0, 'others cannot read mentor sign-ups');
+reset role;
+select pg_temp.act_as('authenticated', '00000000-0000-0000-0000-00000000000c');
+select public.kiota_decide_mentor((select id from public.kiota_mentor_applications limit 1), 'approved');
+select public.kiota_decide_mentor((select id from public.kiota_mentor_applications limit 1), 'approved');
+select pg_temp.expect((select count(*) from public.kiota_mentors where name = 'Mentor B' and active) = 1, 'approving adds the mentor to the roster once, listed as they chose');
+reset role;
+
+-- ---------- Demo day, hand-off, outcomes ----------
+select pg_temp.act_as('authenticated', '00000000-0000-0000-0000-00000000000c');
+update public.kiota_cohorts set demo_day = '2027-06-30', demo_day_details = 'Nairobi' where slug = 'test-open';
+update public.kiota_ventures set stage = 'graduated', next_step = 'ventures', handoff_at = now(), prototype_built = true,
+  users_reached = 120, funding_raised_kes = 50000;
+select pg_temp.expect((select graduated = 1 and to_ventures = 1 and users_reached = 120 and funding_raised_kes = 50000 from public.kiota_outcomes()), 'staff record outcomes and see totals');
+reset role;
+select pg_temp.act_as('authenticated', '00000000-0000-0000-0000-00000000000a');
+update public.kiota_ventures set funding_raised_kes = 999999999;
+select pg_temp.expect((select funding_raised_kes from public.kiota_ventures) = 50000, 'founders cannot change their outcomes');
+select pg_temp.expect((select count(*) from public.kiota_outcomes()) = 0, 'founders cannot read outcome totals');
+select pg_temp.expect((select demo_day = '2027-06-30' from public.kiota_cohorts where slug = 'test-open'), 'visitors see the demo day');
+reset role;
+
+-- ---------- Participant agreement ----------
+select pg_temp.act_as('authenticated', '00000000-0000-0000-0000-00000000000b');
+select pg_temp.must_fail($$select public.kiota_accept_agreement((select id from public.kiota_ventures limit 1), '2026-12')$$, 'others cannot accept the agreement for a venture');
+reset role;
+select pg_temp.act_as('authenticated', '00000000-0000-0000-0000-00000000000a');
+select public.kiota_accept_agreement(id, '2026-12') from public.kiota_ventures;
+select pg_temp.expect((select agreement_version = '2026-12' and agreement_accepted_at is not null from public.kiota_ventures), 'founder can accept the participant agreement');
+reset role;
+
+-- ---------- Data retention ----------
+select pg_temp.act_as('authenticated', '00000000-0000-0000-0000-00000000000a');
+select pg_temp.must_fail($$select public.kiota_purge_applications(12)$$, 'non-staff cannot delete old applications');
+reset role;
+-- The guard trigger resets updated_at, so age it with the trigger off.
+alter table public.kiota_applications disable trigger kiota_app_guard;
+update public.kiota_applications set updated_at = now() - interval '13 months' where project_name = 'Second idea';
+alter table public.kiota_applications enable trigger kiota_app_guard;
+select pg_temp.act_as('authenticated', '00000000-0000-0000-0000-00000000000c');
+select pg_temp.expect(public.kiota_expired_applications(12) = 1, 'staff see how many applications are past retention');
+select pg_temp.expect(public.kiota_purge_applications(12) = 1, 'staff can delete withdrawn applications past retention');
+select pg_temp.expect((select count(*) from public.kiota_applications where id = '20000000-0000-0000-0000-000000000001') = 1, 'accepted applications are kept');
+reset role;
+
 rollback;

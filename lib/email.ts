@@ -1,5 +1,6 @@
 import "server-only";
 import { SITE_URL, TEAM_EMAIL } from "@/lib/env";
+import { ECOSYSTEM } from "@/lib/content";
 
 const esc = (s: string) =>
   s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
@@ -72,7 +73,7 @@ const DECISION_COPY: Record<string, { subject: string; title: string; line: stri
   accepted: {
     subject: "Welcome to Upepo Kiota",
     title: "You're in",
-    line: "Your project has been accepted into Kiota. Your founder workspace is ready: it shows your stage, milestones and mentor sessions.",
+    line: "Your project has been accepted into Kiota. Your founder workspace is ready: it shows your stage, milestones and mentor sessions. The first step there is to read and accept the participant agreement (you keep your work, and Kiota takes no equity).",
   },
   declined: {
     subject: "An update on your Kiota application",
@@ -93,5 +94,65 @@ export async function emailDecision(app: { contact_name: string; contact_email: 
     copy.title,
     `<p>Hi ${esc(first)},</p><p>${esc(copy.line)}</p>${noteHtml}<p><a href="${link}">Open my workspace</a></p>`,
     `Hi ${first},\n\n${copy.line}\n\n${note ? note + "\n\n" : ""}${link}`,
+  );
+}
+
+const HANDOFF_COPY: Record<string, { title: string; line: string; link?: string; linkText?: string }> = {
+  ventures: {
+    title: "Your next step: Upepo Ventures",
+    line: "The Kiota team is introducing your venture to Upepo Ventures for acceleration and investment conversations. Nothing is agreed until you decide, and any investment terms are discussed separately, in writing.",
+    link: ECOSYSTEM.ventures,
+    linkText: "Visit Upepo Ventures",
+  },
+  studio: {
+    title: "Your next step: Upepo Studio",
+    line: "The Kiota team is introducing your venture to Upepo Studio to help with launch media.",
+    link: ECOSYSTEM.studio,
+    linkText: "Visit Upepo Studio",
+  },
+  independent: {
+    title: "Congratulations on graduating",
+    line: "You're continuing independently. Your workspace stays open, and the Kiota team is happy to hear how it goes.",
+  },
+  paused: {
+    title: "An update on your venture",
+    line: "Your venture is marked as paused in Kiota. Your workspace stays open, and you're welcome to pick it up again.",
+  },
+};
+
+export async function emailHandoff(app: { contact_name: string; contact_email: string; project_name: string }, step: string, note: string) {
+  const copy = HANDOFF_COPY[step];
+  if (!copy) return;
+  const first = app.contact_name.split(/\s+/)[0];
+  const noteHtml = note ? `<blockquote style="margin:12px 0;padding:10px 14px;border-left:3px solid #c77d1a;background:#fdf7ee;white-space:pre-wrap">${esc(note)}</blockquote>` : "";
+  const linkHtml = copy.link ? `<p><a href="${copy.link}">${esc(copy.linkText!)}</a></p>` : "";
+  await sendEmail(
+    app.contact_email,
+    `${copy.title}: ${app.project_name}`,
+    copy.title,
+    `<p>Hi ${esc(first)},</p><p>${esc(copy.line)}</p>${noteHtml}${linkHtml}<p><a href="${SITE_URL}/workspace">Open my workspace</a></p>`,
+    `Hi ${first},\n\n${copy.line}\n\n${note ? note + "\n\n" : ""}${copy.link ? copy.link + "\n" : ""}${SITE_URL}/workspace`,
+  );
+}
+
+export async function emailTeamNewMentor(m: { name: string; role: string; focus: string }) {
+  const link = `${SITE_URL}/review/mentors`;
+  await sendEmail(
+    TEAM_EMAIL,
+    `New Kiota mentor sign-up: ${m.name}`,
+    "New mentor sign-up",
+    `<p><strong>${esc(m.name)}</strong>, ${esc(m.role)}</p><p>Helps with: ${esc(m.focus)}</p><p><a href="${link}">Review it</a></p>`,
+    `${m.name}, ${m.role}\nHelps with: ${m.focus}\n\nReview it: ${link}`,
+  );
+}
+
+export async function emailMentorApproved(m: { name: string; email: string }) {
+  const first = m.name.split(/\s+/)[0];
+  await sendEmail(
+    m.email,
+    "Welcome to the Kiota mentor roster",
+    "Welcome, mentor",
+    `<p>Hi ${esc(first)},</p><p>Thank you for offering your time. You're now on the Upepo Kiota mentor roster, and the team will be in touch when a venture needs your experience.</p><p><a href="${SITE_URL}/mentors/agreement">Read the mentor agreement again</a></p>`,
+    `Hi ${first},\n\nThank you for offering your time. You're now on the Upepo Kiota mentor roster, and the team will be in touch when a venture needs your experience.\n\nMentor agreement: ${SITE_URL}/mentors/agreement`,
   );
 }
